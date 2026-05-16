@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Language Image Text Translator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: radial-gradient(circle at center, #1a1a2e 0%, #0f0f1a 100%);
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* Glassmorphism Effect */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+        }
+
+        /* Cyberpunk Accents */
+        .cyber-border {
+            border-left: 4px solid #00f2ff;
+            box-shadow: -5px 0 15px rgba(0, 242, 255, 0.3);
+        }
+
+        .neon-text {
+            text-shadow: 0 0 10px rgba(0, 242, 255, 0.7);
+        }
+
+        /* Button Interactions */
+        .btn-interact {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-interact:active {
+            transform: scale(0.92);
+            filter: brightness(1.2);
+        }
+
+        /* Drop Zone Pulse */
+        #drop-zone.dragover {
+            background: rgba(0, 242, 255, 0.1);
+            border: 2px dashed #00f2ff;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f0f1a; }
+        ::-webkit-scrollbar-thumb { background: #00f2ff; border-radius: 10px; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold neon-text tracking-tighter uppercase italic">
+                Multi-Language Image Text Translator
+            </h1>
+            <p class="text-cyan-400 mt-2 text-sm tracking-widest">PYTHON & DBMS EXPO 2026</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <section class="glass-card cyber-border p-6 space-y-6">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xl font-bold text-cyan-300"><i class="fas fa-sign-in-alt mr-2"></i>INPUT</h2>
+                    <span id="detected-lang" class="bg-cyan-900 text-cyan-200 text-xs px-3 py-1 rounded-full border border-cyan-500">
+                        DETECTING...
+                    </span>
+                </div>
+
+                <textarea id="text-input" placeholder="Type here for auto-detection..." 
+                    class="w-full h-32 bg-black/40 border border-white/10 rounded-lg p-4 focus:outline-none focus:border-cyan-500 transition-all"></textarea>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="startSpeech()" class="btn-interact flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 p-4 rounded-xl border border-white/10">
+                        <i class="fas fa-microphone text-red-500"></i>
+                        <span>Speech</span>
+                    </button>
+                    <div id="drop-zone" class="btn-interact flex flex-col items-center justify-center border-2 border-dashed border-white/20 rounded-xl p-4 cursor-pointer hover:border-cyan-500 transition-all">
+                        <input type="file" id="file-input" class="hidden" accept="image/*">
+                        <i class="fas fa-cloud-upload-alt text-cyan-400 mb-1"></i>
+                        <span class="text-xs">Drag or Click Image</span>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs text-gray-400">TRANSLATE TO:</label>
+                    <select id="target-lang" class="w-full bg-black/60 border border-white/10 rounded-lg p-3 outline-none text-cyan-400">
+                        <option value="te">Telugu</option>
+                        <option value="hi">Hindi</option>
+                        <option value="en" selected>English</option>
+                        <option value="es">Spanish</option>
+                        <option value="fr">French</option>
+                        <option value="de">German</option>
+                        <option value="zh">Chinese</option>
+                        <option value="ja">Japanese</option>
+                        <option value="ko">Korean</option>
+                        <option value="ru">Russian</option>
+                    </select>
+                </div>
+
+                <button type="button" onclick="translateAction(event)" class="btn-interact w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-4 rounded-xl shadow-[0_0_20px_rgba(0,120,255,0.4)] uppercase tracking-widest">
+                    Translate <i class="fas fa-bolt ml-2"></i>
+                </button>
+            </section>
+
+            <section class="glass-card border-l-4 border-purple-500 p-6 space-y-6">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xl font-bold text-purple-400"><i class="fas fa-sign-out-alt mr-2"></i>OUTPUT</h2>
+                    <div class="flex gap-2">
+                        <button onclick="copyText()" class="btn-interact p-2 text-gray-400 hover:text-white"><i class="fas fa-copy"></i></button>
+                        <button onclick="playOutput()" class="btn-interact p-2 text-gray-400 hover:text-purple-400"><i class="fas fa-volume-up"></i></button>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+    <div id="output-text" class="w-full h-32 bg-purple-900/10 border border-purple-500/20 rounded-lg p-4 overflow-y-auto text-lg leading-relaxed italic">
+        Translated output will appear here...
+    </div>
+
+    <div id="back-translation" class="w-full h-24 bg-cyan-900/10 border border-cyan-500/20 rounded-lg p-3 text-sm italic">
+        Back translation will appear here...
+    </div>
+
+    <div id="accuracy-indicator" class="text-xs text-green-400 tracking-wide">
+        Accuracy: --
+    </div>
+    <div id="breakdown-box" class="w-full h-28 bg-white/5 border border-white/10 rounded-lg p-3 text-sm overflow-y-auto">
+    <strong class="text-cyan-400">Word Breakdown:</strong>
+    <div id="breakdown-content" class="mt-2 space-y-1"></div>
+</div>
+</div>
+
+                <div class="flex items-center gap-4 bg-white/5 p-4 rounded-lg">
+                    <div class="animate-pulse flex space-x-1">
+                        <div class="h-2 w-2 bg-purple-500 rounded-full"></div>
+                        <div class="h-2 w-2 bg-purple-500 rounded-full"></div>
+                        <div class="h-2 w-2 bg-purple-500 rounded-full"></div>
+                    </div>
+                    <span class="text-xs text-purple-300 uppercase tracking-tighter">Voice engine ready for native accent</span>
+                </div>
+            </section>
+        </div>
+
+        <section class="mt-12 glass-card p-6">
+            <h2 class="text-xl font-bold text-cyan-300 mb-6 flex items-center">
+                <i class="fas fa-database mr-3"></i> DBMS Translation History
+            </h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b border-white/10 text-gray-400 text-sm">
+                            <th class="pb-3 px-4">Timestamp</th>
+                            <th class="pb-3 px-4">Original (Auto)</th>
+                            <th class="pb-3 px-4">Translated</th>
+                            <th class="pb-3 px-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-body" class="text-sm">
+                        <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                            <td class="py-4 px-4 text-gray-500 italic">Just Now</td>
+                            <td class="py-4 px-4">Hello World (EN)</td>
+                            <td class="py-4 px-4 text-cyan-400">హలో వరల్డ్ (TE)</td>
+                            <td class="py-4 px-4"><button class="text-red-500 hover:scale-110 transition-transform"><i class="fas fa-trash"></i></button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+
+        // Elements
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const textInput = document.getElementById('text-input');
+        const detectedSpan = document.getElementById('detected-lang');
+
+        // Drag & Drop Handling
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if(files.length > 0) {
+                fileInput.files = files;
+                handleImageUpload(files[0]);
+            }
+        });
+
+        // ------------------ TEXT TRANSLATION ------------------
+        async function translateAction(event) {
+            // CRITICAL: Prevent page reload
+            if (event) event.preventDefault();
+
+            const text = textInput.value || "";
+            const targetLang = document.getElementById('target-lang').value;
+            const output = document.getElementById('output-text');
+            const backTrans = document.getElementById('back-translation');
+            const accuracy = document.getElementById('accuracy-indicator');
+
+            if (!text.trim() && !fileInput.files.length) {
+    alert("Enter text or upload image first");
+    return;
+}
+
+            output.innerHTML = "<span class='animate-pulse text-cyan-400'>Translating...</span>";
+
+            try {
+                const res = await fetch(`${API_URL}/translate/text`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        text: text,
+                        target_lang: targetLang
+                    })
+                });
+
+                if (!res.ok) throw new Error("Server error");
+
+                const data = await res.json();
+
+                // UI Update
+                output.innerText = data.translated;
+                backTrans.innerText = "Back: " + data.back_translation;
+                accuracy.innerText = "Accuracy: " + data.accuracy;
+                detectedSpan.innerText = "DETECTED: " +  (data.detected_lang ? data.detected_lang.toUpperCase() : "N/A");
+                // ✅ Breakdown Feature
+const breakdownDiv = document.getElementById("breakdown-content");
+breakdownDiv.innerHTML = "";
+
+if (data.breakdown) {
+    data.breakdown.forEach(item => {
+        breakdownDiv.innerHTML += `
+            <div class="flex justify-between border-b border-white/10 py-1">
+                <span class="text-gray-300">${item.translated_word}</span>
+                <span class="text-cyan-400">${item.meaning}</span>
+            </div>
+        `;
+    });
+}
+                // Refresh history table
+                loadHistory();
+
+            } catch (err) {
+                output.innerText = "Error: " + err.message;
+                console.error(err);
+            }
+        }
+
+        // ------------------ IMAGE TRANSLATION ------------------
+        fileInput.addEventListener("change", (e) => {
+            if (e.target.files[0]) handleImageUpload(e.target.files[0]);
+        });
+
+        async function handleImageUpload(file) {
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("target_lang", document.getElementById("target-lang").value);
+
+            const output = document.getElementById("output-text");
+            output.innerText = "Processing image...";
+
+            try {
+                const res = await fetch(`${API_URL}/translate/image`, {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await res.json();
+
+                textInput.value = data.original || "";
+                if (!data.original) {
+    alert("No text detected from image");
+}
+                output.innerText = data.translated;
+                document.getElementById("back-translation").innerText = "Back: " + data.back_translation;
+                document.getElementById("accuracy-indicator").innerText = 
+                    "Accuracy: " + data.accuracy + " | Detected: " + (data.detected_lang ? data.detected_lang.toUpperCase() : "N/A");
+                    // ✅ Breakdown Feature
+const breakdownDiv = document.getElementById("breakdown-content");
+breakdownDiv.innerHTML = "";
+
+if (data.breakdown) {
+    data.breakdown.forEach(item => {
+        breakdownDiv.innerHTML += `
+            <div class="flex justify-between border-b border-white/10 py-1">
+                <span>${item.translated_word}</span>
+                <span class="text-cyan-400">${item.meaning}</span>
+            </div>
+        `;
+    });
+}
+
+                // Refresh history table
+                loadHistory();
+
+            } catch (err) {
+                output.innerText = "Error: " + err.message;
+            }
+            if (data.original) {
+    textInput.value = data.original;
+    translateAction(); // auto translate
+}
+        }
+
+        // ------------------ HISTORY (DBMS) ------------------
+        async function loadHistory() {
+            try {
+                const res = await fetch(`${API_URL}/history`);
+                const data = await res.json();
+                const tbody = document.getElementById("history-body");
+
+                if (data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-gray-500">No history found</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = data.map(item => `
+                    <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                        <td class="py-3 px-4 text-gray-400">${item.timestamp}</td>
+                        <td class="py-3 px-4 truncate max-w-[150px]">${item.original_text}</td>
+                        <td class="py-3 px-4 text-cyan-400 truncate max-w-[150px]">${item.translated_text}</td>
+                        <td class="py-3 px-4">
+                            <button onclick="deleteItem(${item.id})" class="text-red-500 hover:scale-125 transition-transform">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join("");
+            } catch (err) {
+                console.error("Failed to load history", err);
+            }
+        }
+
+        async function deleteItem(id) {
+            if (!confirm("Delete this entry?")) return;
+            await fetch(`${API_URL}/history/${id}`, { method: "DELETE" });
+            loadHistory();
+        }
+
+        // Initial Load
+        window.addEventListener("DOMContentLoaded", loadHistory);
+
+        // UI Helpers
+        function playOutput() {
+            const text = document.getElementById('output-text').innerText;
+            if (text.includes("...")) return;
+            const utterance = new SpeechSynthesisUtterance(text);
+            speechSynthesis.speak(utterance);
+        }
+
+        function copyText() {
+            const text = document.getElementById('output-text').innerText;
+            navigator.clipboard.writeText(text);
+            alert("Copied to clipboard!");
+        }
+
+        function startSpeech() {
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.onstart = () => { detectedSpan.innerText = "LISTENING..."; };
+            recognition.onresult = (event) => {
+                textInput.value = event.results[0][0].transcript;
+                translateAction();
+            };
+            recognition.start();
+        }
+        
+    </script>
+</body>
+</html>
